@@ -3,13 +3,13 @@
 #include <Preferences.h>
 #include "ScheduleManager/ScheduleManager.h"
 
-WebServerManager::WebServerManager(LEDController* led, MQTTManager* mqtt)
-    : _server(80), _ledController(led), _mqttManager(mqtt) {}
+WebServerManager::WebServerManager(LEDController* led)
+    : _server(80), _ledController(led) {}
 
 void WebServerManager::setup() {
     setupRootPage();
     setupColorHandler();
-  setupBrightnessHandler();
+    setupBrightnessHandler();
     setupScheduleHandler();
     setupClearScheduleHandler();
     setupForgetWiFiHandler();
@@ -32,7 +32,6 @@ void WebServerManager::setupColorHandler() {
         if (request->hasParam("color")) {
             String color = request->getParam("color")->value();
             _ledController->setColor(color);
-            _mqttManager->publishColor(color.c_str());
             request->send(200, "text/plain", "Color changed to " + color);
         } else {
             request->send(400, "text/plain", "Missing color parameter");

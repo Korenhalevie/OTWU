@@ -6,12 +6,10 @@
 #include "./Config.h"
 #include "CaptivePortalManager/CaptivePortalManager.h"
 #include "LEDController/LEDController.h"
-#include "MQTTManager/MQTTManager.h"
 #include "WebServerManager/WebServerManager.h"
 #include "Globals.h"
 
 extern LEDController ledController;
-extern MQTTManager mqttManager;
 extern WebServerManager webServerManager;
 extern CaptivePortalManager captivePortal;
 
@@ -62,7 +60,6 @@ namespace NetworkManager
             Serial.println("\n⏰ Time synced!");
 
             ledController.setup();
-            mqttManager.setup();
             webServerManager.setup();
         }
         else
@@ -73,15 +70,6 @@ namespace NetworkManager
 
     void handleWiFiTasks()
     {
-        if (WiFi.status() == WL_CONNECTED && mqttManager.isConnected())
-        {
-            mqttManager.loop();
-        }
-        else
-        {
-            Serial.println("⚠️ MQTT not running - No WiFi connection.");
-        }
-
         if (WiFi.status() != WL_CONNECTED)
         {
             captivePortal.processDNSRequests();

@@ -5,12 +5,11 @@
 #include "NetworkManager/NetworkManager.h"
 
 LEDController ledController;
-MQTTManager mqttManager(MQTT_BROKER, MQTT_PORT, MQTT_TOPIC, &ledController);
-WebServerManager webServerManager(&ledController, &mqttManager);
+WebServerManager webServerManager(&ledController);
 CaptivePortalManager captivePortal(WIFI_SSID, LOCAL_IP, GATEWAY_IP, REDIRECT_URL);
 
 void setup() {
-    Serial.begin(115200);
+    Serial.begin(9600);
     NetworkManager::setupWiFiAndServices();
 }
 
