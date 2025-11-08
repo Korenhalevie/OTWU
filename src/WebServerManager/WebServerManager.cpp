@@ -19,11 +19,11 @@ void WebServerManager::setup() {
 void WebServerManager::setupRootPage() {
     _server.on("/", HTTP_GET, [this](AsyncWebServerRequest* request) {
         String greenWindows = ScheduleManager::getGreenWindows();
-  String currentColor = _ledController->getColor();
-  // Inject brightness percent into page via placeholder token appended to greenWindows variable (separate param simpler)
-  String page = generateHtmlPage(greenWindows, currentColor);
-  page.replace("<!--BRIGHTNESS_PLACEHOLDER-->", String(_ledController->getBrightnessPercent()));
-  request->send(200, "text/html", page);
+        String currentColor = _ledController->getColor();
+        // Inject brightness percent into page via placeholder token appended to greenWindows variable (separate param simpler)
+        String page = generateHtmlPage(greenWindows, currentColor);
+        page.replace("<!--BRIGHTNESS_PLACEHOLDER-->", String(_ledController->getBrightnessPercent()));
+        request->send(200, "text/html", page);
     });
 }
 
@@ -32,6 +32,7 @@ void WebServerManager::setupColorHandler() {
         if (request->hasParam("color")) {
             String color = request->getParam("color")->value();
             _ledController->setColor(color);
+            Serial.println("🎨 Setup color handler: " + color);
             request->send(200, "text/plain", "Color changed to " + color);
         } else {
             request->send(400, "text/plain", "Missing color parameter");
@@ -55,6 +56,7 @@ void WebServerManager::setupBrightnessHandler() {
 void WebServerManager::setupScheduleHandler() {
     _server.on("/setSchedule", HTTP_GET, [](AsyncWebServerRequest* request) {
         if (request->hasParam("greenWindows")) {
+            Serial.println("💾 Saving green windows schedule: " + request->getParam("greenWindows")->value());
             ScheduleManager::saveGreenWindows(request->getParam("greenWindows")->value());
             request->send(200, "text/plain", "Schedule saved!");
         } else {
@@ -67,6 +69,7 @@ void WebServerManager::setupScheduleHandler() {
 void WebServerManager::setupClearScheduleHandler() {
     _server.on("/clearSchedule", HTTP_GET, [](AsyncWebServerRequest* request) {
         ScheduleManager::clearGreenWindows();
+        Serial.println("🗑️ Cleared green windows schedule");
         request->send(200, "text/plain", "Schedule cleared!");
     });
 }

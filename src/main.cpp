@@ -16,5 +16,5 @@ void setup() {
 void loop() {
     handleScheduledLighting();
     NetworkManager::handleWiFiTasks();
-    delay(10);
+    delay(10000);
 }

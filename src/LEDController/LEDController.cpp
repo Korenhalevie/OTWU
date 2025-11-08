@@ -32,8 +32,11 @@ void LEDController::setColor(const String& color)
     FastLED.setBrightness(_brightness); // ensure brightness applied
     FastLED.show();
     delay(10);
+
+    Serial.print("LED Color set to: ");
+    Serial.println(color);
     _currentColor = color;
-}
+}   
 
 String LEDController::getColor() const
 {
