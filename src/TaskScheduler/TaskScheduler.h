@@ -1,7 +1,9 @@
 // TaskScheduler.h
+#include "../config.h"
+
 #ifndef TASK_SCHEDULER_H
 #define TASK_SCHEDULER_H
-  
+
 class TaskScheduler {
 private:
     bool isManualMode = false;

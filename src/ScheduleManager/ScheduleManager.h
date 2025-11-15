@@ -3,6 +3,7 @@
 #define SCHEDULE_MANAGER_H
 
 #include <Arduino.h>
+#include "../config.h"
 
 class ScheduleManager {
 public:

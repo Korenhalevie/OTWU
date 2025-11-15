@@ -16,7 +16,7 @@ void TaskScheduler::handleScheduledLighting() {
     static unsigned long lastCheck = 0;
     
     if (isManualMode) {
-        Serial.println("🔒 Manual mode active: Skipping scheduled lighting check");
+        DPRINTLN("🔒 Manual mode active: Skipping scheduled lighting check");
         return;
     }
 
@@ -29,11 +29,11 @@ void TaskScheduler::handleScheduledLighting() {
     sprintf(currentTime, "%02d:%02d", timeinfo->tm_hour, timeinfo->tm_min);
     String nowStr(currentTime);
 
-    Serial.print("⏰ currentTime: ");
-    Serial.println(currentTime);
+    DPRINT("⏰ currentTime: ");
+    DPRINTLN(currentTime);
 
     String greenWindowStr = ScheduleManager::getGreenWindows();
-    Serial.println("⏰ greenWindowStr: " + greenWindowStr);
+    DPRINTLN("⏰ greenWindowStr: " + greenWindowStr);
 
     String greenWindows[10]; // support up to 10 windows
     int delimiterIndex;
@@ -49,20 +49,20 @@ void TaskScheduler::handleScheduledLighting() {
     greenWindows[index++] = greenWindowStr.substring(startIndex);
     
     for (int i = 0; i < index; i++) {
-        Serial.println("Checking window: " + greenWindows[i]);
+        DPRINTLN("Checking window: " + greenWindows[i]);
         int dashIndex = greenWindows[i].indexOf('-');
         if (dashIndex != -1) {
             String startTime = greenWindows[i].substring(0, dashIndex);
             String endTime = greenWindows[i].substring(dashIndex + 1);
-            Serial.print("⏰ Checking window times: " + startTime + " to " + endTime + "\n");
+            DPRINT("⏰ Checking window times: " + startTime + " to " + endTime + "\n");
             if (nowStr >= startTime && nowStr <= endTime) {
                 ledController.setColor("green");
-                Serial.println("💡 Within green window: Setting LED to GREEN");
-                return; // Exit after setting color
+                DPRINTLN("💡 Within green window: Made sure LED is set");
+                return;
             }
         }
     }
 
-    Serial.println("💡 Outside green windows: Setting LED to RED");
+    DPRINTLN("💡 Outside green windows: Setting LED to RED");
     ledController.setColor("red");
 }

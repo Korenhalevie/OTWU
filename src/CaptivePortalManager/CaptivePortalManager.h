@@ -5,6 +5,7 @@
 #include <DNSServer.h>
 #include <WiFi.h>
 #include <Preferences.h>
+#include "../config.h"
 
 class CaptivePortalManager
 {

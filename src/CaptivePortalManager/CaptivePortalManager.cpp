@@ -8,12 +8,12 @@ CaptivePortalManager::CaptivePortalManager(const char *ssid, const IPAddress &lo
 
 void CaptivePortalManager::start()
 {
-    Serial.println("🚀 Starting Captive Portal...");
+    DPRINTLN("🚀 Starting Captive Portal...");
 
     WiFi.disconnect(true);
     delay(100);
 
-    Serial.println("🔍 Scanning for WiFi networks...");
+    DPRINTLN("🔍 Scanning for WiFi networks...");
     int numNetworks = WiFi.scanNetworks();
 
     WiFi.mode(WIFI_AP_STA);
@@ -79,16 +79,16 @@ void CaptivePortalManager::start()
     // CATCH-ALL: FORCE REDIRECT
     server.onNotFound([](AsyncWebServerRequest *request) {
         request->redirect("http://4.3.2.1");
-        Serial.print("onnotfound ");
-        Serial.print(request->host());
-        Serial.print(" ");
-        Serial.print(request->url());
-        Serial.println(" sent redirect to http://4.3.2.1");
+        DPRINT("onnotfound ");
+        DPRINT(request->host());
+        DPRINT(" ");
+        DPRINT(request->url());
+        DPRINTLN(" sent redirect to http://4.3.2.1");
       });
       
 
     server.begin();
-    Serial.println("✅ Captive Portal Started at 192.168.4.1");
+    DPRINTLN("✅ Captive Portal Started at 192.168.4.1");
 }
 
 void CaptivePortalManager::processDNSRequests()
@@ -119,28 +119,28 @@ bool CaptivePortalManager::connectToWiFi()
     String ssid, password;
 
     if (loadWiFiCredentials(ssid, password)) {
-        Serial.printf("📶 Trying to connect to WiFi: %s\n", ssid.c_str());
+        DPRINTF("📶 Trying to connect to WiFi: %s\n", ssid.c_str());
         WiFi.begin(ssid.c_str(), password.c_str());
 
         unsigned long startTime = millis();
         while (WiFi.status() != WL_CONNECTED && millis() - startTime < 15000) {
             delay(500);
-            Serial.print(".");
+            DPRINT(".");
         }
 
         if (WiFi.status() == WL_CONNECTED) {
-            Serial.println("\n✅ Connected to WiFi!");
-            Serial.print("📡 IP Address: ");
-            Serial.println(WiFi.localIP());
+            DPRINTLN("\n✅ Connected to WiFi!");
+            DPRINT("📡 IP Address: ");
+            DPRINTLN(WiFi.localIP());
             return true;
         } else {
-            Serial.println("\n❌ Failed to connect within timeout.");
+            DPRINTLN("\n❌ Failed to connect within timeout.");
         }
     } else {
-        Serial.println("⚠️ No saved WiFi credentials found.");
+        DPRINTLN("⚠️ No saved WiFi credentials found.");
     }
 
-    Serial.println("🔄 Switching to AP mode and starting Captive Portal...");
+    DPRINTLN("🔄 Switching to AP mode and starting Captive Portal...");
     WiFi.disconnect(true);
     delay(100);
     WiFi.mode(WIFI_AP_STA);

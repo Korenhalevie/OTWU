@@ -5,6 +5,7 @@
 #include <ESPAsyncWebServer.h>
 #include "LEDController/LEDController.h"
 #include "TaskScheduler/TaskScheduler.h"
+#include "../config.h"
 
 class WebServerManager {
 private:

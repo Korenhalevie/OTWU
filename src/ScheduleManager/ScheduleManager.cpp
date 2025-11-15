@@ -7,12 +7,12 @@ String ScheduleManager::getGreenWindows() {
     pref.begin("schedule", true);
     String windows = pref.getString("greenWindows", "");
     pref.end();
-    Serial.println("📅 Retrieved green windows schedule: " + windows);
+    DPRINTLN("📅 Retrieved green windows schedule: " + windows);
     return windows;
 }
 
 void ScheduleManager::saveGreenWindows(const String& windows) {
-    Serial.println("💾 Saving green windows schedule: " + windows);
+    DPRINTLN("💾 Saving green windows schedule: " + windows);
     Preferences pref;
     pref.begin("schedule", false);
     pref.putString("greenWindows", windows);
@@ -20,7 +20,7 @@ void ScheduleManager::saveGreenWindows(const String& windows) {
 }
 
 void ScheduleManager::clearGreenWindows() {
-    Serial.println("🗑️ Clearing green windows schedule");
+    DPRINTLN("🗑️ Clearing green windows schedule");
     Preferences pref;
     pref.begin("schedule", false);
     pref.putString("greenWindows", "");

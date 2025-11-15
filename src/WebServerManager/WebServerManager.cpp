@@ -20,7 +20,7 @@ void WebServerManager::setup() {
 
 void WebServerManager::setupRootPage() {
     _server.on("/", HTTP_GET, [this](AsyncWebServerRequest* request) {
-        Serial.println("🌐 Serving root page");
+        DPRINTLN("🌐 Serving root page");
         String greenWindows = ScheduleManager::getGreenWindows();
         String currentColor = _ledController->getColor();
         // Inject brightness percent into page via placeholder token appended to greenWindows variable (separate param simpler)
@@ -32,11 +32,11 @@ void WebServerManager::setupRootPage() {
 
 void WebServerManager::setupColorHandler() {
     _server.on("/setColor", HTTP_GET, [this](AsyncWebServerRequest* request) {
-        Serial.println("🎨 Received color change request");
+        DPRINTLN("🎨 Received color change request");
         if (request->hasParam("color")) {
             String color = request->getParam("color")->value();
             _ledController->setColor(color);
-            Serial.println("🎨 Setup color handler: " + color);
+            DPRINTLN("🎨 Setup color handler: " + color);
             request->send(200, "text/plain", "Color changed to " + color);
         } else {
             request->send(400, "text/plain", "Missing color parameter");
@@ -46,7 +46,7 @@ void WebServerManager::setupColorHandler() {
 
 void WebServerManager::setupBrightnessHandler() {
   _server.on("/setBrightness", HTTP_GET, [this](AsyncWebServerRequest* request) {
-    Serial.println("💡 Received brightness change request");
+    DPRINTLN("💡 Received brightness change request");
     if (request->hasParam("value")) {
       int val = request->getParam("value")->value().toInt();
       if (val < 0) val = 0; if (val > 100) val = 100;
@@ -60,9 +60,9 @@ void WebServerManager::setupBrightnessHandler() {
 
 void WebServerManager::setupScheduleHandler() {
     _server.on("/setSchedule", HTTP_GET, [](AsyncWebServerRequest* request) {
-        Serial.println("📅 Received schedule update request");
+        DPRINTLN("📅 Received schedule update request");
         if (request->hasParam("greenWindows")) {
-            Serial.println("💾 Saving green windows schedule: " + request->getParam("greenWindows")->value());
+            DPRINTLN("💾 Saving green windows schedule: " + request->getParam("greenWindows")->value());
             ScheduleManager::saveGreenWindows(request->getParam("greenWindows")->value());
             request->send(200, "text/plain", "Schedule saved!");
         } else {
@@ -74,16 +74,16 @@ void WebServerManager::setupScheduleHandler() {
 
 void WebServerManager::setupClearScheduleHandler() {
     _server.on("/clearSchedule", HTTP_GET, [](AsyncWebServerRequest* request) {
-        Serial.println("🗑️ Received schedule clear request");
+        DPRINTLN("🗑️ Received schedule clear request");
         ScheduleManager::clearGreenWindows();
-        Serial.println("🗑️ Cleared green windows schedule");
+        DPRINTLN("🗑️ Cleared green windows schedule");
         request->send(200, "text/plain", "Schedule cleared!");
     });
 }
 
 void WebServerManager::setupForgetWiFiHandler() {
     _server.on("/forgetWiFi", HTTP_GET, [](AsyncWebServerRequest* request) {
-        Serial.println("🔒 Received forget WiFi request");
+        DPRINTLN("🔒 Received forget WiFi request");
         Preferences pref;
         pref.begin("wifi", false);
         pref.clear();
@@ -98,15 +98,15 @@ void WebServerManager::setupForgetWiFiHandler() {
 
 void WebServerManager::toggleManualMode() {
     _server.on("/toggleManualMode", HTTP_GET, [this](AsyncWebServerRequest* request) {
-      Serial.println("Received toggle manual mode request");
+      DPRINTLN("Received toggle manual mode request");
       if (request->hasParam("isManual")) {
             String val = request->getParam("isManual")->value();
             bool isManual = (val == "true" || val == "1");
             String isManualStr = isManual ? "true" : "false";
-            Serial.println("Calling taskScheduler with manual: " + isManualStr);
+            DPRINTLN("Calling taskScheduler with manual: " + isManualStr);
             _taskScheduler->setSchedulingMode(isManual);
             String msg = "Successfully set to " + isManualStr;
-            Serial.println("🔄 " + msg);
+            DPRINTLN("🔄 " + msg);
             request->send(200, "text/plain", msg);
         } else {
             request->send(400, "text/plain", "Missing manual parameter");
@@ -115,7 +115,7 @@ void WebServerManager::toggleManualMode() {
 }
 
 String WebServerManager::generateHtmlPage(const String& greenWindows, const String& currentColor) {
-    Serial.println("🌐 Generating HTML page with current color: " + currentColor);
+    DPRINTLN("🌐 Generating HTML page with current color: " + currentColor);
     String html = R"rawliteral(
 <!DOCTYPE html>
 <html lang="en">

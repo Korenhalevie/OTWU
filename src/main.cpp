@@ -10,12 +10,13 @@ WebServerManager webServerManager(&ledController, &taskScheduler);
 CaptivePortalManager captivePortal(WIFI_SSID, LOCAL_IP, GATEWAY_IP, REDIRECT_URL);
 
 void setup() {
-    Serial.begin(9600);
+    Serial.begin(115200);
+    
     NetworkManager::setupWiFiAndServices();
 }
 
 void loop() {
     taskScheduler.handleScheduledLighting();
     NetworkManager::handleWiFiTasks();
-    delay(10000);
+    delay(MAIN_LOOP_DELAY);
 }
