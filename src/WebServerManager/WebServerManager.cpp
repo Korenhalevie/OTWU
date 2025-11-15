@@ -2,9 +2,10 @@
 #include "WebServerManager.h"
 #include <Preferences.h>
 #include "ScheduleManager/ScheduleManager.h"
+#include "TaskScheduler/TaskScheduler.h"
 
-WebServerManager::WebServerManager(LEDController* led)
-    : _server(80), _ledController(led) {}
+WebServerManager::WebServerManager(LEDController* led, TaskScheduler* taskScheduler)
+    : _server(80), _ledController(led), _taskScheduler(taskScheduler) {}
 
 void WebServerManager::setup() {
     setupRootPage();
@@ -13,11 +14,13 @@ void WebServerManager::setup() {
     setupScheduleHandler();
     setupClearScheduleHandler();
     setupForgetWiFiHandler();
+    toggleManualMode();
     _server.begin();
 }
 
 void WebServerManager::setupRootPage() {
     _server.on("/", HTTP_GET, [this](AsyncWebServerRequest* request) {
+        Serial.println("🌐 Serving root page");
         String greenWindows = ScheduleManager::getGreenWindows();
         String currentColor = _ledController->getColor();
         // Inject brightness percent into page via placeholder token appended to greenWindows variable (separate param simpler)
@@ -29,6 +32,7 @@ void WebServerManager::setupRootPage() {
 
 void WebServerManager::setupColorHandler() {
     _server.on("/setColor", HTTP_GET, [this](AsyncWebServerRequest* request) {
+        Serial.println("🎨 Received color change request");
         if (request->hasParam("color")) {
             String color = request->getParam("color")->value();
             _ledController->setColor(color);
@@ -42,6 +46,7 @@ void WebServerManager::setupColorHandler() {
 
 void WebServerManager::setupBrightnessHandler() {
   _server.on("/setBrightness", HTTP_GET, [this](AsyncWebServerRequest* request) {
+    Serial.println("💡 Received brightness change request");
     if (request->hasParam("value")) {
       int val = request->getParam("value")->value().toInt();
       if (val < 0) val = 0; if (val > 100) val = 100;
@@ -55,6 +60,7 @@ void WebServerManager::setupBrightnessHandler() {
 
 void WebServerManager::setupScheduleHandler() {
     _server.on("/setSchedule", HTTP_GET, [](AsyncWebServerRequest* request) {
+        Serial.println("📅 Received schedule update request");
         if (request->hasParam("greenWindows")) {
             Serial.println("💾 Saving green windows schedule: " + request->getParam("greenWindows")->value());
             ScheduleManager::saveGreenWindows(request->getParam("greenWindows")->value());
@@ -68,6 +74,7 @@ void WebServerManager::setupScheduleHandler() {
 
 void WebServerManager::setupClearScheduleHandler() {
     _server.on("/clearSchedule", HTTP_GET, [](AsyncWebServerRequest* request) {
+        Serial.println("🗑️ Received schedule clear request");
         ScheduleManager::clearGreenWindows();
         Serial.println("🗑️ Cleared green windows schedule");
         request->send(200, "text/plain", "Schedule cleared!");
@@ -76,6 +83,7 @@ void WebServerManager::setupClearScheduleHandler() {
 
 void WebServerManager::setupForgetWiFiHandler() {
     _server.on("/forgetWiFi", HTTP_GET, [](AsyncWebServerRequest* request) {
+        Serial.println("🔒 Received forget WiFi request");
         Preferences pref;
         pref.begin("wifi", false);
         pref.clear();
@@ -88,7 +96,26 @@ void WebServerManager::setupForgetWiFiHandler() {
     });
 }
 
+void WebServerManager::toggleManualMode() {
+    _server.on("/toggleManualMode", HTTP_GET, [this](AsyncWebServerRequest* request) {
+      Serial.println("Received toggle manual mode request");
+      if (request->hasParam("isManual")) {
+            String val = request->getParam("isManual")->value();
+            bool isManual = (val == "true" || val == "1");
+            String isManualStr = isManual ? "true" : "false";
+            Serial.println("Calling taskScheduler with manual: " + isManualStr);
+            _taskScheduler->setSchedulingMode(isManual);
+            String msg = "Successfully set to " + isManualStr;
+            Serial.println("🔄 " + msg);
+            request->send(200, "text/plain", msg);
+        } else {
+            request->send(400, "text/plain", "Missing manual parameter");
+        }
+    });
+}
+
 String WebServerManager::generateHtmlPage(const String& greenWindows, const String& currentColor) {
+    Serial.println("🌐 Generating HTML page with current color: " + currentColor);
     String html = R"rawliteral(
 <!DOCTYPE html>
 <html lang="en">
@@ -320,7 +347,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Check immediately if the color needs to be updated according to the current schedule
   if (greenWindows.length > 0) {
-    checkAndUpdateColorBySchedule();
+    // checkAndUpdateColorBySchedule();
   }
 
   // Initialize color status from server parameter
@@ -345,35 +372,35 @@ function updateClock(){
   $('clock').textContent = time;
   $('date').textContent = date;
 
-  // === Automatic color calculation by schedule ===
-  try {
-    const minutesNow = now.getHours()*60 + now.getMinutes();
-    let inGreen = false;
-    for (let i=0;i<greenWindows.length;i++){
-      const w = greenWindows[i];
-      if (!w || !w.start || !w.end) continue;
-      const [sh,sm] = (w.start||'00:00').split(':').map(Number);
-      const [eh,em] = (w.end||'00:00').split(':').map(Number);
-      const startMin = (sh*60 + sm);
-      const endMin = (eh*60 + em);
-      if (startMin === endMin) continue; // Empty range
-      if (startMin < endMin) {
-        if (minutesNow >= startMin && minutesNow < endMin) { inGreen = true; break; }
-      } else {
-        if (minutesNow >= startMin || minutesNow < endMin) { inGreen = true; break; }
-      }
-    }
-
-    // Automatic update of the device according to the schedule - only if not in manual mode
-    if (!isManualMode) {
-      const target = inGreen ? 'green' : 'red';
-      if (currentColor !== target) {
-        changeColor(target, true); // true = automatic
-      }
-    }
-  } catch (e) {
-    console.error(e);
-  }
+  // // === Automatic color calculation by schedule ===
+  // try {
+  //   const minutesNow = now.getHours()*60 + now.getMinutes();
+  //   let inGreen = false;
+  //   for (let i=0;i<greenWindows.length;i++){
+  //     const w = greenWindows[i];
+  //     if (!w || !w.start || !w.end) continue;
+  //     const [sh,sm] = (w.start||'00:00').split(':').map(Number);
+  //     const [eh,em] = (w.end||'00:00').split(':').map(Number);
+  //     const startMin = (sh*60 + sm);
+  //     const endMin = (eh*60 + em);
+  //     if (startMin === endMin) continue; // Empty range
+  //     if (startMin < endMin) {
+  //       if (minutesNow >= startMin && minutesNow < endMin) { inGreen = true; break; }
+  //     } else {
+  //       if (minutesNow >= startMin || minutesNow < endMin) { inGreen = true; break; }
+  //     }
+  //   }
+  
+  //   // Automatic update of the device according to the schedule - only if not in manual mode
+  //   if (!isManualMode) {
+  //     const target = inGreen ? 'green' : 'red';
+  //     if (currentColor !== target) {
+  //       changeColor(target, true); // true = automatic
+  //     }
+  //   }
+  // } catch (e) {
+  //   console.error(e);
+  // }
 }
 
 function setAccentBy(color){
@@ -466,21 +493,26 @@ async function sendBrightness(val){
 }
 
 async function changeColor(color, isAutomatic = false){
-  if(isLoading && !isAutomatic) return;
+  if (isLoading && !isAutomatic) return;
   isLoading = true;
   const map = { green:'btnGreen', red:'btnRed', blue:'btnBlue', off:'btnOff' };
   const id = map[color];
-  if(id && !isAutomatic) setButtonLoading(id, true);
+  if (id && !isAutomatic) setButtonLoading(id, true);
 
   // If manual button is pressed, switch to manual mode
   if (!isAutomatic) {
     isManualMode = true;
+    const res1 = await fetch('/toggleManualMode?isManual=true');
+    if(!res1.ok){
+      showToast('Failed to set manual mode on server', 'error');
+      return;
+    }
     updateManualControlButton();
   }
   
-  try{
+  try {
     const res = await fetch('/setColor?color=' + encodeURIComponent(color));
-    if(res.ok){
+    if (res.ok){
       updateStatus(color);
       if (!isAutomatic) {
         showToast('Color changed successfully! Manual mode enabled ✨','success');
@@ -492,21 +524,29 @@ async function changeColor(color, isAutomatic = false){
       showToast('Failed to change color. Try again.','error');
     }
   } finally {
-    if(id && !isAutomatic) setButtonLoading(id, false);
+    if (id && !isAutomatic) setButtonLoading(id, false);
     isLoading = false;
   }
 }
 
-function toggleManualMode(){
+async function toggleManualMode(){
   isManualMode = !isManualMode;
   updateManualControlButton();
+
+  showToast('Updating mode on server...','info');
+
+  const res = await fetch('/toggleManualMode?isManual=' + encodeURIComponent(isManualMode));
+  if(!res.ok){
+    showToast('Failed to toggle manual mode on server','error');
+    return;
+  }
   
   if (isManualMode) {
     showToast('Manual mode enabled. Colors won\'t change automatically.','info');
   } else {
     showToast('Auto mode enabled. Colors will follow schedule.','success');
     // Immediately update according to the current schedule
-    checkAndUpdateColorBySchedule();
+    // checkAndUpdateColorBySchedule();
   }
 }
 
@@ -615,7 +655,7 @@ $('scheduleForm').addEventListener('submit', async (e)=>{
       showFlash('✔ Schedule saved successfully!','success');
       showToast('Schedule updated! 📅','success');
       // Check immediately if the current color needs to be changed
-      checkAndUpdateColorBySchedule();
+      // checkAndUpdateColorBySchedule();
     } else throw new Error('Failed');
   } catch(err){
     console.error('Schedule save error:', err);
@@ -628,7 +668,7 @@ $('scheduleForm').addEventListener('submit', async (e)=>{
 });
 
 async function clearSchedule(){
-  if(isLoading) return;
+  if (isLoading) return;
   isLoading = true;
   const btn = $('clearBtn');
   btn.innerHTML = '<span class="spinner"></span> Clearing...';
@@ -695,7 +735,7 @@ async function saveScheduleAutomatically(){
     const res = await fetch(`/setSchedule?greenWindows=${qs}`);
     if(res.ok){
       // Check immediately if the current color needs to be changed
-      checkAndUpdateColorBySchedule();
+      // checkAndUpdateColorBySchedule();
       // Small message indicating that the save was successful
       showToast('Schedule auto-saved ✓','success');
     }
@@ -726,7 +766,7 @@ function checkAndUpdateColorBySchedule(){
       if (minutesNow >= startMin || minutesNow < endMin) { inGreen = true; break; }
     }
   }
-  
+
   const targetColor = inGreen ? 'green' : 'red';
   if (currentColor !== targetColor) {
     changeColor(targetColor, true);

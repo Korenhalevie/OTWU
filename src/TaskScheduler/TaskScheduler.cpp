@@ -6,8 +6,20 @@
 
 extern LEDController ledController;
 
-void handleScheduledLighting() {
+TaskScheduler::TaskScheduler() {}
+
+void TaskScheduler::setSchedulingMode(bool isManual) {
+    isManualMode = isManual;
+}
+
+void TaskScheduler::handleScheduledLighting() {
     static unsigned long lastCheck = 0;
+    
+    if (isManualMode) {
+        Serial.println("🔒 Manual mode active: Skipping scheduled lighting check");
+        return;
+    }
+
     if (millis() - lastCheck < 1000) return;
     lastCheck = millis();
 

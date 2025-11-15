@@ -5,7 +5,8 @@
 #include "NetworkManager/NetworkManager.h"
 
 LEDController ledController;
-WebServerManager webServerManager(&ledController);
+TaskScheduler taskScheduler;
+WebServerManager webServerManager(&ledController, &taskScheduler);
 CaptivePortalManager captivePortal(WIFI_SSID, LOCAL_IP, GATEWAY_IP, REDIRECT_URL);
 
 void setup() {
@@ -14,7 +15,7 @@ void setup() {
 }
 
 void loop() {
-    handleScheduledLighting();
+    taskScheduler.handleScheduledLighting();
     NetworkManager::handleWiFiTasks();
     delay(10000);
 }

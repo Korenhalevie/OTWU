@@ -1,7 +1,15 @@
 // TaskScheduler.h
 #ifndef TASK_SCHEDULER_H
 #define TASK_SCHEDULER_H
+  
+class TaskScheduler {
+private:
+    bool isManualMode = false;
 
-void handleScheduledLighting();
+public:
+    TaskScheduler();
+    void setSchedulingMode(bool isManual);
+    void handleScheduledLighting();
+};
 
 #endif // TASK_SCHEDULER_H
