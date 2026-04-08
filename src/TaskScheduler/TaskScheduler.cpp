@@ -8,6 +8,11 @@ extern LEDController ledController;
 
 TaskScheduler::TaskScheduler() {}
 
+bool TaskScheduler::getSchedulingMode(){
+    Serial.println(String("🔒 Current Scheduling Mode: ") + String(isManualMode ? "Manual" : "Automatic"));
+    return isManualMode;
+}
+
 void TaskScheduler::setSchedulingMode(bool isManual) {
     isManualMode = isManual;
 }

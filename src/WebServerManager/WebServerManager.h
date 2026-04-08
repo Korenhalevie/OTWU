@@ -20,7 +20,7 @@ private:
     void setupClearScheduleHandler();
     void setupForgetWiFiHandler();
     void toggleManualMode();
-    String generateHtmlPage(const String& greenWindows, const String& currentColor);
+    String generateHtmlPage(const String& greenWindows, const String& currentColor, const bool IsManual);
 
 public:
     WebServerManager(LEDController* led, TaskScheduler* taskScheduler);

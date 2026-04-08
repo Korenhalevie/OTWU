@@ -11,6 +11,7 @@ private:
 public:
     TaskScheduler();
     void setSchedulingMode(bool isManual);
+    bool getSchedulingMode();
     void handleScheduledLighting();
 };
 

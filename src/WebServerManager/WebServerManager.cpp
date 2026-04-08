@@ -23,8 +23,10 @@ void WebServerManager::setupRootPage() {
         DPRINTLN("🌐 Serving root page");
         String greenWindows = ScheduleManager::getGreenWindows();
         String currentColor = _ledController->getColor();
+        bool isManual = _taskScheduler->getSchedulingMode();
         // Inject brightness percent into page via placeholder token appended to greenWindows variable (separate param simpler)
-        String page = generateHtmlPage(greenWindows, currentColor);
+        String page = generateHtmlPage(greenWindows, currentColor, isManual);
+        page.replace("<!--MANUAL_MODE_PLACEHOLDER-->", String(_taskScheduler->getSchedulingMode() ? "true" : "false"));
         page.replace("<!--BRIGHTNESS_PLACEHOLDER-->", String(_ledController->getBrightnessPercent()));
         request->send(200, "text/html", page);
     });
@@ -114,8 +116,8 @@ void WebServerManager::toggleManualMode() {
     });
 }
 
-String WebServerManager::generateHtmlPage(const String& greenWindows, const String& currentColor) {
-    DPRINTLN("🌐 Generating HTML page with current color: " + currentColor);
+String WebServerManager::generateHtmlPage(const String& greenWindows, const String& currentColor, const bool isManual) {
+    DPRINTLN(String("🌐 Generating HTML page with current color: ") + String(currentColor) + String(", and with ") + String(isManual ? "Manual" : "Auto") + String("mode"));
     String html = R"rawliteral(
 <!DOCTYPE html>
 <html lang="en">
@@ -316,7 +318,7 @@ a,button{cursor:pointer}.sr{position:absolute;width:1px;height:1px;padding:0;mar
 let currentColor = 'off';
 let isLoading = false;
 let greenWindows = [];
-let isManualMode = false;
+let isManualMode = ')rawliteral" + String(isManual) + R"rawliteral(';
 let brightness = <!--BRIGHTNESS_PLACEHOLDER-->; // injected from server
 
 const $ = (id) => document.getElementById(id);
@@ -342,7 +344,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderGreenWindows();
 
   // Initialize manual mode and Manual Control button
-  isManualMode = false;
+  isManualMode = ')rawliteral" + isManual + R"rawliteral(';
   updateManualControlButton();
 
   // Check immediately if the color needs to be updated according to the current schedule
@@ -558,12 +560,12 @@ function updateManualControlButton(){
   if (isManualMode) {
     btn.classList.remove('btn-outline');
     btn.classList.add('btn-wake');
-    text.textContent = 'Auto Mode';
-    btn.title = 'Switch back to automatic mode';
+    text.textContent = 'Switch to Auto Mode';
+    btn.title = 'Switch to automatic mode';
   } else {
     btn.classList.remove('btn-wake');
     btn.classList.add('btn-outline');
-    text.textContent = 'Manual Mode';
+    text.textContent = 'Switch to Manual Mode';
     btn.title = 'Enable manual control';
   }
 }
