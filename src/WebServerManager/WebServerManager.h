@@ -4,13 +4,14 @@
 
 #include <ESPAsyncWebServer.h>
 #include "LEDController/LEDController.h"
-#include "MQTTManager/MQTTManager.h"
+#include "TaskScheduler/TaskScheduler.h"
+#include "../config.h"
 
 class WebServerManager {
 private:
     AsyncWebServer _server;
     LEDController* _ledController;
-    MQTTManager* _mqttManager;
+    TaskScheduler* _taskScheduler;
 
     void setupRootPage();
     void setupColorHandler();
@@ -18,10 +19,11 @@ private:
     void setupScheduleHandler();
     void setupClearScheduleHandler();
     void setupForgetWiFiHandler();
-    String generateHtmlPage(const String& greenWindows, const String& currentColor);
+    void toggleManualMode();
+    String generateHtmlPage(const String& greenWindows, const String& currentColor, const bool IsManual);
 
 public:
-    WebServerManager(LEDController* led, MQTTManager* mqtt);
+    WebServerManager(LEDController* led, TaskScheduler* taskScheduler);
     void setup();
 };
 

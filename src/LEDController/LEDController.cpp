@@ -19,6 +19,12 @@ void LEDController::setup()
 
 void LEDController::setColor(const String& color)
 {
+    if (color == _currentColor) {
+        DPRINT("LED Color already set to: ");
+        DPRINTLN(color);
+        return;
+    }
+
     if (color == "green") {
         _leds[0] = CRGB::Green;
     } else if (color == "red") {
@@ -32,8 +38,11 @@ void LEDController::setColor(const String& color)
     FastLED.setBrightness(_brightness); // ensure brightness applied
     FastLED.show();
     delay(10);
+
+    DPRINT("LED Color set to: ");
+    DPRINTLN(color);
     _currentColor = color;
-}
+}   
 
 String LEDController::getColor() const
 {

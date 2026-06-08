@@ -3,11 +3,10 @@
 #define SCHEDULE_MANAGER_H
 
 #include <Arduino.h>
+#include "../config.h"
 
 class ScheduleManager {
 public:
-    static String getScheduledTime(const String& key);
-    static void saveScheduledTime(const String& key, const String& time);
     static String getGreenWindows();
     static void saveGreenWindows(const String& windows);
     static void clearGreenWindows();

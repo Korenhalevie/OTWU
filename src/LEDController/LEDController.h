@@ -4,6 +4,7 @@
 
 #include <FastLED.h>
 #include <Preferences.h>
+#include "../config.h"
 
 #define LED_PIN      23
 #define NUM_LEDS     1
