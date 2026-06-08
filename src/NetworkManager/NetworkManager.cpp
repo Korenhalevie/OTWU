@@ -71,8 +71,19 @@ namespace NetworkManager
         {
             DPRINTLN("\n🚀 Starting Web Server...");
 
+            // Disable WiFi modem power-save. With power-save enabled (the ESP32
+            // default in STA mode) the radio sleeps between DTIM beacons and drops
+            // incoming multicast packets. Since mDNS (.local) resolution relies on
+            // multicast queries, the responder stops answering once the client's
+            // cached record expires, causing DNS_PROBE_FINISHED_NXDOMAIN after the
+            // device has been up for a while.
+            WiFi.setSleep(false);
+
             if (MDNS.begin("otw"))
             {
+                // Advertise the HTTP service so the hostname/service records are
+                // properly published and refreshed.
+                MDNS.addService("http", "tcp", 80);
                 DPRINTLN("🌍 mDNS responder started at http://otw.local");
             }
             else
