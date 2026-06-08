@@ -4,6 +4,8 @@ CaptivePortalManager::CaptivePortalManager(const char *ssid, const IPAddress &lo
     : server(80), ssid(ssid), localIP(localIP), gatewayIP(gatewayIP), subnetMask(255, 255, 255, 0), redirectURL(redirectURL)
 {
     connectedMode = false;
+    inFallbackMode = false;
+    lastReconnectAttempt = 0;
 }
 
 void CaptivePortalManager::start()
@@ -132,6 +134,7 @@ bool CaptivePortalManager::connectToWiFi()
             DPRINTLN("\n✅ Connected to WiFi!");
             DPRINT("📡 IP Address: ");
             DPRINTLN(WiFi.localIP());
+            inFallbackMode = false;
             return true;
         } else {
             DPRINTLN("\n❌ Failed to connect within timeout.");
@@ -144,6 +147,7 @@ bool CaptivePortalManager::connectToWiFi()
     WiFi.disconnect(true);
     delay(100);
     WiFi.mode(WIFI_AP_STA);
+    inFallbackMode = true;
     start();
     return false;
 }
@@ -537,4 +541,53 @@ function escapeHtml(s){
     )rawliteral";
 
     return html;
+}
+
+void CaptivePortalManager::setupMDNSAndServices()
+{
+    // Disable WiFi sleep so mDNS responder stays active and answers multicast queries
+    WiFi.setSleep(false);
+    
+    if (MDNS.begin("otw")) {
+        MDNS.addService("http", "tcp", 80);
+        DPRINTLN("🌍 mDNS responder started at http://otw.local");
+    } else {
+        DPRINTLN("❌ Failed to start mDNS");
+    }
+}
+
+void CaptivePortalManager::attemptReconnect()
+{
+    // Only attempt if in fallback mode and enough time has passed
+    if (!inFallbackMode || (millis() - lastReconnectAttempt < RECONNECT_INTERVAL)) {
+        return;
+    }
+
+    lastReconnectAttempt = millis();
+
+    String ssid, password;
+    if (!loadWiFiCredentials(ssid, password)) {
+        // No credentials to try
+        return;
+    }
+
+    DPRINTF("🔄 [Reconnect Attempt] Trying WiFi: %s\n", ssid.c_str());
+    WiFi.begin(ssid.c_str(), password.c_str());
+
+    // Wait briefly for connection
+    unsigned long startTime = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - startTime < 5000) {
+        delay(100);
+    }
+
+    if (WiFi.status() == WL_CONNECTED) {
+        DPRINTLN("✅ [Reconnect Attempt] Connected! Exiting AP mode...");
+        inFallbackMode = false;
+        // Stop the captive portal server
+        server.end();
+        // Stop AP mode, keep STA only
+        WiFi.mode(WIFI_STA);
+        // Set up mDNS and services for the newly connected network
+        setupMDNSAndServices();
+    }
 }
