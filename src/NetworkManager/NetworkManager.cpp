@@ -71,14 +71,7 @@ namespace NetworkManager
         {
             DPRINTLN("\n🚀 Starting Web Server...");
 
-            if (MDNS.begin("otw"))
-            {
-                DPRINTLN("🌍 mDNS responder started at http://otw.local");
-            }
-            else
-            {
-                DPRINTLN("❌ Failed to start mDNS");
-            }
+            captivePortal.setupMDNSAndServices();
 
             initTime("IST-2IDT,M3.4.4/26,M10.5.0"); // Israel...
 
@@ -96,6 +89,8 @@ namespace NetworkManager
         if (WiFi.status() != WL_CONNECTED)
         {
             captivePortal.processDNSRequests();
+            // Periodically try to reconnect if in fallback (AP) mode
+            captivePortal.attemptReconnect();
         }
     }
 
